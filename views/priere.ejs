@@ -1,0 +1,111 @@
+<%- include('partials/header') %>
+
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card mt-4">
+                <div class="card-body text-center">
+                    <h2><i class="fas fa-mosque"></i> Horaires des Prières</h2>
+                    <p class="text-muted">Basé sur votre position actuelle</p>
+
+                    <div id="loading" class="my-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                        <p>Géolocalisation en cours...</p>
+                    </div>
+
+                    <div id="prayer-content" style="display: none;">
+                        <h4 id="location-name" class="mb-4"></h4>
+
+                        <div class="row justify-content-center" id="timings-container">
+                            <!-- Timings injected here -->
+                        </div>
+                    </div>
+
+                    <div id="error-message" class="alert alert-danger" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(success, error);
+            } else {
+                showError("La géolocalisation n'est pas supportée par votre navigateur.");
+            }
+        });
+
+        function success(position) {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+            getPrayerTimes(latitude, longitude);
+        }
+
+        function error() {
+            showError("Impossible de récupérer votre position. Veuillez l'autoriser pour voir les horaires.");
+            // Fallback to default location (e.g., Dakar) if needed
+            getPrayerTimes(14.7167, -17.4677, true);
+        }
+
+        async function getPrayerTimes(lat, long, isFallback = false) {
+            try {
+                const date = new Date();
+                const timestamp = Math.floor(date.getTime() / 1000);
+
+                // Using Aladhan API
+                const response = await axios.get(`http://api.aladhan.com/v1/timings/${timestamp}?latitude=${lat}&longitude=${long}&method=2`);
+
+                const data = response.data.data;
+                const timings = data.timings;
+                const meta = data.meta;
+
+                displayTimings(timings);
+                document.getElementById('location-name').textContent = isFallback ?
+                    "Horaires pour Dakar (Position par défaut)" :
+                    `Horaires pour la zone : ${meta.timezone}`;
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('prayer-content').style.display = 'block';
+
+            } catch (err) {
+                console.error(err);
+                showError("Erreur lors de la récupération des horaires.");
+            }
+        }
+
+        function displayTimings(timings) {
+            const container = document.getElementById('timings-container');
+            const prayers = [
+                { name: 'Fajr', time: timings.Fajr, icon: 'fa-cloud-sun' },
+                { name: 'Dhuhr', time: timings.Dhuhr, icon: 'fa-sun' },
+                { name: 'Asr', time: timings.Asr, icon: 'fa-sun' },
+                { name: 'Maghrib', time: timings.Maghrib, icon: 'fa-moon' },
+                { name: 'Isha', time: timings.Isha, icon: 'fa-star' }
+            ];
+
+            let html = '';
+            prayers.forEach(p => {
+                html += `
+                <div class="col-6 col-md-2 mb-3">
+                    <div class="p-3 border rounded bg-dark text-white">
+                        <i class="fas ${p.icon} mb-2 fa-2x text-primary"></i>
+                        <h5>${p.name}</h5>
+                        <p class="h4 text-warning">${p.time}</p>
+                    </div>
+                </div>
+            `;
+            });
+            container.innerHTML = html;
+        }
+
+        function showError(msg) {
+            document.getElementById('loading').style.display = 'none';
+            const el = document.getElementById('error-message');
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+    </script>
+
+    <%- include('partials/footer') %>

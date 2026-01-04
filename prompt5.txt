@@ -1,0 +1,8 @@
+Créer une application de radio en Node.js et fournir la procédure de mise en ligne sur un serveur Infomaniak et render.
+Spécifications de l'application :
+Serveur principal (Node.js) : > * Gérer le routage pour : / (Radio/Live), /priere (Horaires), et /admin (Gestion).
+Utiliser un middleware d'authentification simple pour l'admin.
+Logique de Flux : Développer un script qui teste l'URL du flux radio. Si le flux est "Down", le serveur doit renvoyer une liste de lecture JSON de fichiers locaux.
+Interface : Utiliser des "EJS Templates" pour le rendu côté serveur.
+La page prière doit utiliser l'API Aladhan avec géolocalisation côté client.
+Instructions de Déploiement pour Infomaniak et render :
